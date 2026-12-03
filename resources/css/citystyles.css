@@ -3,7 +3,7 @@
     --color-cool-grey: #e9ecef;
     --color-cool-grey-medium: #dee2e6;
     --color-cool-grey-dark: #495057;
-    --color-lilac: #b06fc9;
+    --color-lilac: #c26fe2;
     --color-lilac-dark: #7a4791;
 }
 
@@ -72,7 +72,7 @@ a:hover {
     width: 250px;
     flex-shrink: 0;
     background-color: #34324a; /* dark cool-grey with purple undertone */
-    color: #cfcbe0;
+    color: #d2cceb;
     padding: 1.5rem 1rem;
 }
 
