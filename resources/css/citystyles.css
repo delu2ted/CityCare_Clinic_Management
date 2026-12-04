@@ -71,7 +71,7 @@ a:hover {
 .dash-sidebar {
     width: 250px;
     flex-shrink: 0;
-    background-color: #5c30c4; 
+    background-color: #6a3ed1; 
     color: #5840b9;
     padding: 1.5rem 1rem;
     border-color: #171621;
@@ -109,7 +109,7 @@ a:hover {
 }
 
 .dash-sidebar a.dash-link:hover {
-    background-color: rgba(218, 198, 252, 0.83);
+    background-color: rgba(208, 185, 248, 0.83);
     color: #ffffff;
 }
 
