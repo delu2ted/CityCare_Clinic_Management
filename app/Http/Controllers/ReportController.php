@@ -104,7 +104,7 @@ class ReportController extends Controller
         }
 
         $payments = $query->orderByDesc('created_at')->get();
-        $totalAmount = $payments->where('status', 'paid')->sum('amount');
+        $totalAmount = $payments->where('status', '!=', 'refunded')->sum('amount_paid');
         $format = $request->query('format', 'view');
 
         if ($format === 'pdf') {
