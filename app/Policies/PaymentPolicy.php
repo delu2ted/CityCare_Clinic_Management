@@ -15,4 +15,19 @@ class PaymentPolicy
             default   => false,
         };
     }
+
+    public function receive(User $user, Payment $payment): bool
+    {
+        return in_array($user->role, ['admin', 'cashier'], true);
+    }
+
+    public function refund(User $user, Payment $payment): bool
+    {
+        return $user->role === 'admin';
+    }
+
+    public function voidPayment(User $user, Payment $payment): bool
+    {
+        return $user->role === 'admin';
+    }
 }
