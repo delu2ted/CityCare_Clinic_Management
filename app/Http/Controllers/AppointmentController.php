@@ -250,7 +250,7 @@ class AppointmentController extends Controller
 
     public function destroy(Appointment $appointment)
     {
-        this->authorize('delete', $appointment);
+        $this->authorize('delete', $appointment);
         $appointment->delete();
         return redirect()->route('appointments.index')->with('success', 'Appointment cancelled and removed.');
     }
