@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 
 class RegisteredUserController extends Controller
@@ -28,28 +29,24 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'phone' => ['required', 'string', 'max:20'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+            $user = DB::transaction(function () use ($request) {
+    $user = new User([
+        'name'     => $request->name,
+        'email'    => $request->email,
+        'password' => $request->password,
+    ]);
+    $user->role = 'patient';
+    $user->save();
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => 'patient',
-        ]);
+    Patient::create(['user_id' => $user->id, 'phone' => $request->phone]);
 
-        Patient::create([
-            'user_id' => $user->id,
-            'phone' => $request->phone,
-        ]);
+    return $user;
+});
 
-        event(new Registered($user));
+event(new Registered($user));
 
-        Auth::login($user);
+Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
-    }
+return redirect(route('dashboard', absolute: false));
+}
 }
