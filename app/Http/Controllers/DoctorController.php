@@ -41,36 +41,36 @@ class DoctorController extends Controller
     }
 
     public function store(Request $request)
-{
-    $validated = $request->validate([
-        'name'           => ['required', 'string', 'max:255'],
-        'email'          => ['required', 'email', 'unique:users,email'],
-        'password'       => ['required', Password::defaults()],
-        'department_id'  => ['nullable', 'exists:departments,id'],
-        'specialization' => ['required', 'string', 'max:255'],
-        'phone'          => ['nullable', 'string', 'max:20'],
-    ]);
-
-    DB::transaction(function () use ($validated) {
-        $user = new User([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
-            'password' => $validated['password'],   // hashed by the model cast
+    {
+        $validated = $request->validate([
+            'name'           => ['required', 'string', 'max:255'],
+            'email'          => ['required', 'email', 'unique:users,email'],
+            'password'       => ['required', Password::defaults()],
+            'department_id'  => ['nullable', 'exists:departments,id'],
+            'specialization' => ['required', 'string', 'max:255'],
+            'phone'          => ['nullable', 'string', 'max:20'],
         ]);
-        $user->role = 'doctor';
-        $user->save();
 
-        Doctor::create([
-            'user_id'        => $user->id,
-            'department_id'  => $validated['department_id'] ?? null,
-            'specialization' => $validated['specialization'],
-            'phone'          => $validated['phone'] ?? null,
-            'email'          => $validated['email'],
-        ]);
-    });
+        DB::transaction(function () use ($validated) {
+            $user = new User([
+                'name'     => $validated['name'],
+                'email'    => $validated['email'],
+                'password' => $validated['password'],   // hashed by the model cast
+            ]);
+            $user->role = 'doctor';
+            $user->save();
 
-    return redirect()->route('doctors.index')->with('success', 'Doctor added successfully.');
-}
+            Doctor::create([
+                'user_id'        => $user->id,
+                'department_id'  => $validated['department_id'] ?? null,
+                'specialization' => $validated['specialization'],
+                'phone'          => $validated['phone'] ?? null,
+                'email'          => $validated['email'],
+            ]);
+        });
+
+        return redirect()->route('doctors.index')->with('success', 'Doctor added successfully.');
+    }
 
     public function show(Doctor $doctor)
     {
@@ -119,11 +119,25 @@ class DoctorController extends Controller
 
     public function destroy(Doctor $doctor)
     {
-        $user = $doctor->user;
-        $doctor->delete();
-        $user?->delete();
+        $hasUpcoming = $doctor->appointments()
+            ->where('status', 'scheduled')
+            ->where('appointment_time', '>=', now())
+            ->exists();
 
-        return redirect()->route('doctors.index')->with('success', 'Doctor removed successfully.');
+        if ($hasUpcoming) {
+            return back()->with('error', 'This doctor has upcoming appointments. Reassign or cancel them first.');
+        }
+
+        DB::transaction(function () use ($doctor) {
+            $user = $doctor->user;
+            $doctor->delete();                       // soft delete: appointment history is kept
+            if ($user) {
+                $user->forceFill(['deactivated_at' => now()])->save();
+                $user->delete();
+            }
+        });
+
+        return redirect()->route('doctors.index')->with('success', 'Doctor removed. Their records are kept for audit.');
     }
 
     public function availableSlots(Doctor $doctor, Request $request)
