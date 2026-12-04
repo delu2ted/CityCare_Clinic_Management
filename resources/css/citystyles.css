@@ -74,6 +74,7 @@ a:hover {
     background-color: #6f65e4; 
     color: #8264fc;
     padding: 1.5rem 1rem;
+    border-color: #262431;
 }
 
 .dash-sidebar .brand {
