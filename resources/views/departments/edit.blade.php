@@ -26,7 +26,7 @@
                 <label for="consultation_fee" class="form-label">Consultation Fee (UGX)</label>
                 <input type="number" min="0" step="500" name="consultation_fee" id="consultation_fee"
                     class="form-control @error('consultation_fee') is-invalid @enderror"
-                    value="{{ old('consultation_fee', config('clinic.default_fee')) }}" required>
+                    value="{{ old('consultation_fee', (int) $department->consultation_fee)) }}" required>
                 @error('consultation_fee')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
 
