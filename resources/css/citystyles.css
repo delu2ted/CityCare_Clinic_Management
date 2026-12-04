@@ -71,7 +71,7 @@ a:hover {
 .dash-sidebar {
     width: 250px;
     flex-shrink: 0;
-    background-color: #34324a; 
+    background-color: #8680c5; 
     color: #d3caf8;
     padding: 1.5rem 1rem;
 }
@@ -90,7 +90,7 @@ a:hover {
     text-transform: uppercase;
     font-size: .7rem;
     letter-spacing: .05em;
-    color: #8b87a8;
+    color: #666281;
     margin: 1.25rem 0 .5rem .5rem;
 }
 
