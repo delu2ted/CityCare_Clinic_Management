@@ -1,115 +1,180 @@
 import './bootstrap';
-import 'bootstrap';
+import * as bootstrap from 'bootstrap';
 
-import axios from 'axios';
-window.axios = axios;
-window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+window.bootstrap = bootstrap;
 
+/* ---------- helpers ---------- */
+function makeOption(value, label, selected = false) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = label;   // textContent, never innerHTML
+    opt.selected = selected;
+    return opt;
+}
+
+/* ---------- 1. Booking form: department -> doctor -> slots ---------- */
 document.addEventListener('DOMContentLoaded', () => {
+    const departmentSelect = document.getElementById('department_id');
     const doctorSelect = document.getElementById('doctor_id');
     const dateInput = document.getElementById('appointment_date');
     const slotSelect = document.getElementById('appointment_time');
 
-    async function loadSlots() {
-        if (!doctorSelect || !dateInput || !slotSelect) return;
-        const doctorId = doctorSelect.value;
-        const date = dateInput.value;
-        if (!doctorId || !date) return;
+    if (!departmentSelect || !doctorSelect) return;
 
-        slotSelect.innerHTML = '<option>Loading available slots...</option>';
+    const allDoctors = JSON.parse(doctorSelect.dataset.allDoctors || '[]');
+    const oldDoctorId = doctorSelect.dataset.oldDoctor || '';
+    const oldTime = slotSelect?.dataset.oldTime || '';
+
+    function filterDoctors(keepValue = '') {
+        const deptId = departmentSelect.value;
+        const filtered = allDoctors.filter(d => String(d.department_id) === String(deptId));
+
+        doctorSelect.replaceChildren(
+            makeOption('', 'Any available doctor in this department'),
+            ...filtered.map(d =>
+                makeOption(d.id, `${d.name ?? 'Doctor'} (${d.specialization})`, String(d.id) === String(keepValue))
+            )
+        );
+    }
+
+    async function loadSlots(keepValue = '') {
+        if (!slotSelect || !dateInput?.value) return;
+
+        const doctorId = doctorSelect.value;
+        // "Any available doctor" has no slot endpoint yet, so fall back to a fixed list
+        if (!doctorId) {
+            fillFixedSlots(keepValue);
+            return;
+        }
+
+        slotSelect.replaceChildren(makeOption('', 'Loading available slots...'));
         try {
-            const res = await window.axios.get(`/api/doctors/${doctorId}/available-slots`, { params: { date } });
+            const res = await window.axios.get(`/api/doctors/${encodeURIComponent(doctorId)}/available-slots`, {
+                params: { date: dateInput.value },
+            });
             const slots = res.data.slots || [];
             if (slots.length === 0) {
-                slotSelect.innerHTML = '<option value="">No slots available this day</option>';
+                slotSelect.replaceChildren(makeOption('', 'No slots available this day'));
                 return;
             }
-            slotSelect.innerHTML = slots.map(s => `<option value="${s.value}">${s.label}</option>`).join('');
+            slotSelect.replaceChildren(
+                ...slots.map(s => makeOption(s.value, s.label, s.value === keepValue))
+            );
         } catch (e) {
-            slotSelect.innerHTML = '<option value="">Could not load slots</option>';
+            slotSelect.replaceChildren(makeOption('', 'Could not load slots'));
         }
     }
 
-    doctorSelect?.addEventListener('change', loadSlots);
-    dateInput?.addEventListener('change', loadSlots);
+    // Fixed 30-minute list, 09:00 to 16:30. Keep in sync with the server's clinic hours.
+    function fillFixedSlots(keepValue = '') {
+        const options = [makeOption('', 'Select a time')];
+        for (let h = 9; h < 17; h++) {
+            for (const m of [0, 30]) {
+                const value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                const hour12 = h > 12 ? h - 12 : h;
+                const label = `${hour12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+                options.push(makeOption(value, label, value === keepValue));
+            }
+        }
+        slotSelect.replaceChildren(...options);
+    }
+
+    departmentSelect.addEventListener('change', () => {
+        filterDoctors();
+        loadSlots();
+    });
+    doctorSelect.addEventListener('change', () => loadSlots());
+    dateInput?.addEventListener('change', () => loadSlots());
+
+    // On page load (including after a validation error), restore the old choices
+    if (departmentSelect.value) filterDoctors(oldDoctorId);
+    if (slotSelect && dateInput?.value) loadSlots(oldTime);
 });
 
-
+/* ---------- 2. Patient instant search (XSS-safe) ---------- */
 document.addEventListener('DOMContentLoaded', () => {
     const patientSearch = document.getElementById('patient-instant-search');
     const patientResults = document.getElementById('patient-search-results');
+    if (!patientSearch || !patientResults) return;
+
     let searchTimer;
 
-    patientSearch?.addEventListener('input', (e) => {
+    patientSearch.addEventListener('input', (e) => {
         clearTimeout(searchTimer);
         const q = e.target.value.trim();
+
         searchTimer = setTimeout(async () => {
-            if (q.length < 2) { patientResults.innerHTML = ''; return; }
+            if (q.length < 2) {
+                patientResults.replaceChildren();
+                return;
+            }
             try {
                 const res = await window.axios.get('/api/patients/search', { params: { q } });
-                patientResults.innerHTML = res.data.map(p =>
-                    `<a href="/patients/${p.id}" class="d-block px-3 py-2 text-decoration-none border-bottom small">
-                        <strong>${p.full_name}</strong> <span class="text-muted">· ${p.phone ?? ''}</span>
-                    </a>`
-                ).join('') || '<div class="px-3 py-2 text-muted small">No matches</div>';
-            } catch (e) {
-                patientResults.innerHTML = '';
+
+                const items = res.data.map(p => {
+                    const a = document.createElement('a');
+                    a.href = `/patients/${encodeURIComponent(p.id)}`;
+                    a.className = 'd-block px-3 py-2 text-decoration-none border-bottom small';
+
+                    const name = document.createElement('strong');
+                    name.textContent = p.full_name;
+
+                    const phone = document.createElement('span');
+                    phone.className = 'text-muted';
+                    phone.textContent = ` · ${p.phone ?? ''}`;
+
+                    a.append(name, phone);
+                    return a;
+                });
+
+                if (items.length) {
+                    patientResults.replaceChildren(...items);
+                } else {
+                    const none = document.createElement('div');
+                    none.className = 'px-3 py-2 text-muted small';
+                    none.textContent = 'No matches';
+                    patientResults.replaceChildren(none);
+                }
+            } catch (err) {
+                patientResults.replaceChildren();
             }
         }, 300);
     });
 
     document.addEventListener('click', (e) => {
-        if (patientResults && !patientResults.contains(e.target) && e.target !== patientSearch) {
-            patientResults.innerHTML = '';
+        if (!patientResults.contains(e.target) && e.target !== patientSearch) {
+            patientResults.replaceChildren();
         }
     });
 });
 
-//Filter the doctor dropdown by selected department
-document.addEventListener('DOMContentLoaded', () => {
-    const departmentSelect = document.getElementById('department_id');
-    const doctorSelect = document.getElementById('doctor_id');
-
-    function filterDoctorsByDepartment() {
-        if (!departmentSelect || !doctorSelect) return;
-        const allDoctors = JSON.parse(doctorSelect.dataset.allDoctors || '[]');
-        const deptId = departmentSelect.value;
-
-        const filtered = allDoctors.filter(d => String(d.department_id) === String(deptId));
-
-        doctorSelect.innerHTML = '<option value="">Any available doctor in this department</option>' +
-            filtered.map(d => `<option value="${d.id}">${d.user?.name ?? 'Doctor'} (${d.specialization})</option>`).join('');
-    }
-
-    departmentSelect?.addEventListener('change', filterDoctorsByDepartment);
-});
-
+/* ---------- 3. Payment method extra fields ---------- */
 document.addEventListener('DOMContentLoaded', () => {
     const methodSelect = document.getElementById('payment_method');
+    if (!methodSelect) return;
+
+    // Card fields are intentionally gone, so only show the extra fields for Mobile Money and Insurance
     const groups = {
         'Mobile Money': document.getElementById('mobile_money_fields'),
-        'Card': document.getElementById('card_fields'),
         'Insurance': document.getElementById('insurance_fields'),
     };
 
     function toggleFields() {
-        if (!methodSelect) return;
-        Object.values(groups).forEach(el => el && (el.style.display = 'none'));
+        Object.values(groups).forEach(el => { if (el) el.style.display = 'none'; });
         const selected = groups[methodSelect.value];
         if (selected) selected.style.display = 'block';
     }
 
-    methodSelect?.addEventListener('change', toggleFields);
+    methodSelect.addEventListener('change', toggleFields);
     toggleFields();
 });
 
-//Auto-dismiss success alert after 3sec
+/* ---------- 4. Auto-dismiss the success alert ---------- */
 document.addEventListener('DOMContentLoaded', () => {
     const successAlert = document.querySelector('.alert-success');
-    if (successAlert && window.bootstrap) {
-        setTimeout(() => {
-            const alertInstance = window.bootstrap.Alert.getOrCreateInstance(successAlert);
-            alertInstance.close();
-        }, 3000);
-    }
+    if (!successAlert) return;
+
+    setTimeout(() => {
+        bootstrap.Alert.getOrCreateInstance(successAlert).close();
+    }, 8000);   // 8 s: long enough to read "Your assigned doctor is..."
 });
