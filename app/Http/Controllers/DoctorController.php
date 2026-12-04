@@ -8,6 +8,7 @@ use App\Models\Department;
 use App\Models\Appointment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 
 class DoctorController extends Controller
