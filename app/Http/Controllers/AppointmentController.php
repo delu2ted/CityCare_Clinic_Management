@@ -272,8 +272,21 @@ public function store(Request $request)
     public function destroy(Appointment $appointment)
     {
         $this->authorize('delete', $appointment);
-        $appointment->delete();
-        return redirect()->route('appointments.index')->with('success', 'Appointment cancelled and removed.');
+
+        $payment = $appointment->payment;
+        if ($payment && ! $payment->voided_at && (float) $payment->amount_paid > 0 && $payment->status !== 'refunded') {
+            return back()->with('error', 'Money has been received for this appointment. Refund the payment first.');
+        }
+
+        DB::transaction(function () use ($appointment, $payment) {
+            if ($payment && ! $payment->voided_at) {
+                $payment->forceFill(['voided_at' => now(), 'void_reason' => 'Appointment deleted'])->save();
+            }
+            $appointment->delete();
+        });
+
+        return redirect()->route('appointments.index')
+            ->with('success', 'Appointment removed. Its record is kept for audit.');
     }
 
 
