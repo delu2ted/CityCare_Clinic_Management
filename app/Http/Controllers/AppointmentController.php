@@ -62,6 +62,12 @@ class AppointmentController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorize('create', Appointment::class);
+
+    // A patient can only book for themselves, whatever the form says
+    if (auth()->user()->role === 'patient') {
+        $request->merge(['patient_id' => auth()->user()->patient?->id]);
+    }
         $validated = $request->validate([
             'patient_id' => 'required|exists:patients,id',
             'department_id' => 'required|exists:departments,id',
