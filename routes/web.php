@@ -51,8 +51,8 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('role:admin,receptionist')->group(function () {
         Route::resource('patients', PatientController::class)->except(['show']);
     });
-    Route::middleware('role:admin,receptionist,doctor,patient')->group(function () {
-        Route::get('/patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
+    Route::middleware('role:admin,receptionist')->group(function () {
+    Route::get('/api/patients/search', [PatientController::class, 'search'])->name('patients.search');
     });
 
     // Appointments — admin, receptionist, doctor, patient all interact with these
