@@ -13,7 +13,7 @@
     <h2>CityCare Medical Centre — Payments Report</h2>
     <p>Total Collected (Paid): UGX {{ number_format($totalAmount, 0) }}</p>
     <table>
-        <thead><tr><th>Patient</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+        <thead><tr><th>Patient</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th><th>Paid</th></tr></thead>
         <tbody>
             @foreach($payments as $p)
                 <tr>
@@ -22,6 +22,7 @@
                     <td>{{ $p->payment_method ?? '—' }}</td>
                     <td>{{ ucfirst(str_replace('_',' ',$p->status)) }}</td>
                     <td>{{ $p->created_at->format('d M Y') }}</td>
+                    <td>UGX {{ number_format($p->amount_paid, 0) }}</td>
                 </tr>
             @endforeach
         </tbody>
