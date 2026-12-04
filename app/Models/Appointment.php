@@ -3,41 +3,22 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Appointment extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
-        'patient_id', 'doctor_id', 'department_id', 
+        'patient_id', 'doctor_id', 'department_id',
         'appointment_time', 'status', 'notes',
         'diagnosis', 'consultation_notes', 'prescription',
     ];
 
-    // Protected date format
-    protected $casts = [
-        'appointment_time' => 'datetime',
-    ];
+    protected $casts = ['appointment_time' => 'datetime'];
 
-    // An Appointment belongs to a Patient
-    public function patient()
-    {
-        return $this->belongsTo(Patient::class);
-    }
-
-    // An Appointment belongs to a Doctor
-    public function doctor()
-    {
-        return $this->belongsTo(Doctor::class);
-    }
-
-    // An Appointment belongs to a Department
-    public function department()
-    {
-        return $this->belongsTo(Department::class);
-    }
-
-    // An Appointment can have a Payment
-    public function payment()
-    {
-        return $this->hasOne(Payment::class);
-    }
+    public function patient()    { return $this->belongsTo(Patient::class)->withTrashed(); }
+    public function doctor()     { return $this->belongsTo(Doctor::class)->withTrashed(); }
+    public function department() { return $this->belongsTo(Department::class); }
+    public function payment()    { return $this->hasOne(Payment::class); }
 }
