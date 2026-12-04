@@ -113,7 +113,7 @@ a:hover {
 
 .dash-sidebar a.dash-link.active {
     background-color: var(--color-lilac);
-    color: #2c2b3d;
+    color: #3c3a5a;
     font-weight: 600;
 }
 
