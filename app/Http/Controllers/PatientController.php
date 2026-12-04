@@ -35,33 +35,36 @@ class PatientController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
-            'phone' => 'required|string|max:20',
-            'date_of_birth' => 'nullable|date',
-            'blood_group' => 'nullable|string|max:10',
-            'emergency_contact' => 'nullable|string|max:255',
-            'emergency_phone' => 'nullable|string|max:20',
-            'medical_history' => 'nullable|string',
+            'name'              => ['required', 'string', 'max:255'],
+            'email'             => ['required', 'email', 'unique:users,email'],
+            'password'          => ['required', Password::defaults()],
+            'phone'             => ['required', 'string', 'max:20'],
+            'date_of_birth'     => ['nullable', 'date', 'before:today'],
+            'blood_group'       => ['nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-'],
+            'emergency_contact' => ['nullable', 'string', 'max:255'],
+            'emergency_phone'   => ['nullable', 'string', 'max:20'],
+            'medical_history'   => ['nullable', 'string'],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role' => 'patient',
-        ]);
+        DB::transaction(function () use ($validated) {
+            $user = new User([
+                'name'     => $validated['name'],
+                'email'    => $validated['email'],
+                'password' => $validated['password'],
+            ]);
+            $user->role = 'patient';
+            $user->save();
 
-        Patient::create([
-            'user_id' => $user->id,
-            'phone' => $validated['phone'],
-            'date_of_birth' => $validated['date_of_birth'] ?? null,
-            'blood_group' => $validated['blood_group'] ?? null,
-            'emergency_contact' => $validated['emergency_contact'] ?? null,
-            'emergency_phone' => $validated['emergency_phone'] ?? null,
-            'medical_history' => $validated['medical_history'] ?? null,
-        ]);
+            Patient::create([
+                'user_id'           => $user->id,
+                'phone'             => $validated['phone'],
+                'date_of_birth'     => $validated['date_of_birth'] ?? null,
+                'blood_group'       => $validated['blood_group'] ?? null,
+                'emergency_contact' => $validated['emergency_contact'] ?? null,
+                'emergency_phone'   => $validated['emergency_phone'] ?? null,
+                'medical_history'   => $validated['medical_history'] ?? null,
+            ]);
+        });
 
         return redirect()->route('patients.index')->with('success', 'Patient registered successfully.');
     }
