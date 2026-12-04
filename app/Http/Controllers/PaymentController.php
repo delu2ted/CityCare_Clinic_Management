@@ -71,6 +71,7 @@ class PaymentController extends Controller
 
     public function show(Payment $payment)
     {
+        $this->authorize('view', $payment);
         $payment->load(['appointment.doctor.user', 'patient.user']);
         return view('payments.show', compact('payment'));
     }
