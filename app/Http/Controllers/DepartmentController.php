@@ -29,19 +29,17 @@ class DepartmentController extends Controller
      * Store a newly created department in the database
      */
     public function store(Request $request)
-    {
-        // Validate input
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-        ]);
+{
+    $validated = $request->validate([
+        'name'             => ['required', 'string', 'max:255', Rule::unique('departments', 'name')],
+        'description'      => ['nullable', 'string', 'max:1000'],
+        'consultation_fee' => ['required', 'numeric', 'min:0', 'max:10000000'],
+    ]);
 
-        // Save
-        Department::create($validated);
+    Department::create($validated);
 
-        return redirect()->route('departments.index')
-                        ->with('success', 'Department created successfully.');
-    }
+    return redirect()->route('departments.index')->with('success', 'Department created successfully.');
+}
 
     /**
      * Show details of a specific department
