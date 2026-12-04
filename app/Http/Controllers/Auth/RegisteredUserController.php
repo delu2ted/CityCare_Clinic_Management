@@ -41,12 +41,11 @@ class RegisteredUserController extends Controller
     Patient::create(['user_id' => $user->id, 'phone' => $request->phone]);
 
     return $user;
-}
+});
 
 event(new Registered($user));
 
 Auth::login($user);
 
 return redirect(route('dashboard', absolute: false));
-}
-}
+    }
