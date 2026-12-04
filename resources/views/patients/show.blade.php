@@ -76,7 +76,7 @@
     </div>
 
     <div class="mt-3">
-        {{-- CHANGED: Edit button only for admin and receptionist --}}
+        {{-- Editbuttononlyforadminandreceptionist --}}
         @if($canEdit)
             <a href="{{ route('patients.edit', $patient) }}" class="btn btn-outline-primary">Edit</a>
         @endif
