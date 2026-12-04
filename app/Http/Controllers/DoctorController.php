@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
+
 class DoctorController extends Controller
 {
     public function index(Request $request)
