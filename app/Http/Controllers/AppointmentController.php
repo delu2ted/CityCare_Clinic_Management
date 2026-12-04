@@ -302,7 +302,7 @@ private function resolveSlot(string $date, string $time): Carbon
     }
 
     return $dt;
-
+}
 
 private function slotWindow(Carbon $dt): array
 {
