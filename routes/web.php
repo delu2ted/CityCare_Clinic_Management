@@ -71,15 +71,23 @@ Route::middleware('role:admin,receptionist')->group(function () {
         Route::put('/appointments/{appointment}/consultation', [AppointmentController::class, 'updateConsultation'])->name('appointments.consultation.update');
     });
 
-    // Payments — admin and cashier manage; patient can view their own
-    Route::middleware('role:admin,cashier')->group(function () {
-        Route::resource('payments', PaymentController::class)->except(['index', 'show']);
-        Route::patch('/payments/{payment}/mark-paid', [PaymentController::class, 'markPaid'])->name('payments.mark-paid');
-    });
-    Route::middleware('role:admin,cashier,patient')->group(function () {
-        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
-        Route::get('/payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
-    });
+    // Payments: admin and cashier create and receive; refund/void are enforced by the policy
+Route::middleware('role:admin,cashier')->group(function () {
+    Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
+    Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
+    Route::post('/payments/{payment}/receive', [PaymentController::class, 'receive'])->name('payments.receive');
+});
+Route::middleware('role:admin')->group(function () {
+    Route::post('/payments/{payment}/refund', [PaymentController::class, 'refund'])->name('payments.refund');
+    Route::post('/payments/{payment}/void', [PaymentController::class, 'void'])->name('payments.void');
+});
+
+// Payments: patients can view their own (the policy decides)
+Route::middleware('role:admin,cashier,patient')->group(function () {
+    Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::get('/payments/{payment}', [PaymentController::class, 'show'])
+        ->whereNumber('payment')->name('payments.show');
+});
 
     // Profile (Breeze)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
