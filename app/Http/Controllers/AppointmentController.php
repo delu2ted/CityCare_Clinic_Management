@@ -201,6 +201,7 @@ class AppointmentController extends Controller
 
     public function edit(Appointment $appointment)
     {
+        $this->authorize('update', $appointment);
         $patients = Patient::with('user')->get();
         $doctors = Doctor::with('user')->get();
         $departments = Department::all();
