@@ -29,7 +29,7 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            $user = DB::transaction(function () use ($request) {
+        $user = DB::transaction(function () use ($request) {
     $user = new User([
         'name'     => $request->name,
         'email'    => $request->email,
@@ -41,7 +41,7 @@ class RegisteredUserController extends Controller
     Patient::create(['user_id' => $user->id, 'phone' => $request->phone]);
 
     return $user;
-});
+}
 
 event(new Registered($user));
 
