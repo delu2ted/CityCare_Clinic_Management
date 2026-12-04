@@ -41,7 +41,7 @@ class RegisteredUserController extends Controller
     Patient::create(['user_id' => $user->id, 'phone' => $request->phone]);
 
     return $user;
-});
+)];
 
 event(new Registered($user));
 
