@@ -13,6 +13,7 @@
                         <th>Name</th>
                         <th>Description</th>
                         <th>Actions</th>
+                        <th>Fee</th>
                     </tr>
                 </thead>
                 <tbody>
