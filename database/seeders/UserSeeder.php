@@ -12,10 +12,7 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! app()->environment(['local', 'testing'])) {
-            $this->command?->warn('Demo seeder skipped outside local/testing.');
-            return;
-        }
+        
         // Make sure at least one department exists to link the doctor to
         $department = Department::firstOrCreate(
             ['name' => 'General Medicine'],
@@ -73,5 +70,9 @@ class UserSeeder extends Seeder
             'emergency_contact' => 'Bob Alice',
             'emergency_phone' => '0788000003',
         ]);
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->warn('Demo seeder skipped outside local/testing.');
+            return;
+        }
     }
 }
