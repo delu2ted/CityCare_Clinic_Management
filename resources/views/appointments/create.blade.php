@@ -48,7 +48,11 @@
 
                 <div class="col-md-6">
                     <label class="form-label">Preferred Time</label>
-                    <input type="time" name="appointment_time" id="appointment_time" class="form-control @error('appointment_time') is-invalid @enderror" value="{{ old('appointment_time') }}" required>
+                    <<select name="appointment_time" id="appointment_time"
+        class="form-select @error('appointment_time') is-invalid @enderror"
+        data-old-time="{{ old('appointment_time') }}" required>
+    <option value="">Select a date first</option>
+</select>
                     @error('appointment_time')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     <div class="form-text">Clinic hours: 9:00 AM – 5:00 PM.</div>
                 </div>
