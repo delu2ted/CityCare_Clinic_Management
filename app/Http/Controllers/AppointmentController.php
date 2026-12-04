@@ -276,3 +276,4 @@ public function store(Request $request)
         return redirect()->route('appointments.index')->with('success', 'Appointment cancelled and removed.');
     }
 }
+
