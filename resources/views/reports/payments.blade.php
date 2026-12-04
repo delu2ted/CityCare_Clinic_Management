@@ -14,6 +14,7 @@
                         <td>{{ $p->payment_method ?? '—' }}</td>
                         <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_',' ',$p->status)) }}</span></td>
                         <td>{{ $p->created_at->format('d M Y') }}</td>
+                        <th>Paid</th>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="text-muted">No results for this filter.</td></tr>
