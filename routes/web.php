@@ -47,17 +47,22 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/doctors/{doctor}', [DoctorController::class, 'show'])->name('doctors.show');
     });
 
-    // Patients — admin and receptionist manage; doctor can view; patient can view their own
-    Route::middleware('role:admin,receptionist')->group(function () {
-    Route::resource('patients', PatientController::class)->except(['show']);
+    // Patients: staff manage (no delete)
+Route::middleware('role:admin,receptionist')->group(function () {
+    Route::resource('patients', PatientController::class)->except(['show', 'destroy']);
+});
+
+    // Patients: deleting is admin-only
+    Route::middleware('role:admin')->group(function () {
+        Route::delete('/patients/{patient}', [PatientController::class, 'destroy'])
+            ->whereNumber('patient')->name('patients.destroy');
     });
 
     // Patients: anyone allowed to view (the policy decides which patient)
     Route::middleware('role:admin,receptionist,doctor,patient')->group(function () {
         Route::get('/patients/{patient}', [PatientController::class, 'show'])
-            ->whereNumber('patient')
-            ->name('patients.show');
-        });
+            ->whereNumber('patient')->name('patients.show');
+    });
 
     // Appointments — admin, receptionist, doctor, patient all interact with these
     Route::middleware('role:admin,receptionist,doctor,patient')->group(function () {
