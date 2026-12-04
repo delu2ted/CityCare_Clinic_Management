@@ -224,8 +224,8 @@ a:hover {
 }
 
 .dept-card:hover, .doctor-card:hover {
-    border-color: #cd7fef;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    border-color: #c15dec;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
 
 footer.site-footer {
