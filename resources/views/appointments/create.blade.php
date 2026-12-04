@@ -70,7 +70,7 @@
                 </div>
 
                 <div class="col-md-6">
-    <label class="form-label">Consulation Fee (UGX)</label>
+    <label class="form-label">Consultation Fee (UGX)</label>
     <input type="number" step="1000" min="50000" name="amount" id="amount" class="form-control @error('amount') is-invalid @enderror" value="{{ old('amount', 50000) }}" required>
     @error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror
     <div class="form-text">Minimum consultation fee: UGX 50,000</div>
