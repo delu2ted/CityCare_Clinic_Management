@@ -82,9 +82,11 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // AJAX / API-style endpoints
-    Route::get('/api/doctors/{doctor}/available-slots', [DoctorController::class, 'availableSlots'])->name('doctors.available-slots');
+Route::get('/api/doctors/{doctor}/available-slots', [DoctorController::class, 'availableSlots'])->name('doctors.available-slots');
 
-
+Route::middleware('role:admin,receptionist')->group(function () {
+    Route::get('/api/patients/search', [PatientController::class, 'search'])->name('patients.search');
+});
 
     //report routes
     Route::middleware('role:admin,cashier,receptionist,doctor')->group(function () {
