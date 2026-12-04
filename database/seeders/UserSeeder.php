@@ -12,13 +12,17 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->warn('Demo seeder skipped outside local/testing.');
+            return;
+        }
         // Make sure at least one department exists to link the doctor to
         $department = Department::firstOrCreate(
             ['name' => 'General Medicine'],
             ['description' => 'General consultations and checkups']
         );
 
-        $doctorUser = User::create([
+        $doctorUser = User::forceCreate([
             'name' => 'Dr. Sarah Smith',
             'email' => 'doctor@citycare.com',
             'password' => bcrypt('password'),
@@ -33,28 +37,28 @@ class UserSeeder extends Seeder
             'email' => $doctorUser->email,
         ]);
 
-        $receptionUser = User::create([
+        $receptionUser = User::forceCreate([
             'name' => 'Receptionist John',
             'email' => 'reception@citycare.com',
             'password' => bcrypt('password'),
             'role' => 'receptionist',
         ]);
 
-        $adminUser = User::create([
+        $adminUser = User::forceCreate([
             'name' => 'Admin Mike',
             'email' => 'admin@citycare.com',
             'password' => bcrypt('password'),
             'role' => 'admin',
         ]);
 
-        $cashierUser = User::create([
+        $cashierUser = User::forceCreate([
             'name' => 'Cashier Jane',
             'email' => 'cashier@citycare.com',
             'password' => bcrypt('password'),
             'role' => 'cashier',
         ]);
 
-        $patientUser = User::create([
+        $patientUser = User::forceCreate([
             'name' => 'Patient Alice',
             'email' => 'patient@citycare.com',
             'password' => bcrypt('password'),
