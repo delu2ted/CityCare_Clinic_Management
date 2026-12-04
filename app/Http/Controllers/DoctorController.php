@@ -41,33 +41,36 @@ class DoctorController extends Controller
     }
 
     public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
-            'department_id' => 'nullable|exists:departments,id',
-            'specialization' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:20',
-        ]);
+{
+    $validated = $request->validate([
+        'name'           => ['required', 'string', 'max:255'],
+        'email'          => ['required', 'email', 'unique:users,email'],
+        'password'       => ['required', Password::defaults()],
+        'department_id'  => ['nullable', 'exists:departments,id'],
+        'specialization' => ['required', 'string', 'max:255'],
+        'phone'          => ['nullable', 'string', 'max:20'],
+    ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role' => 'doctor',
+    DB::transaction(function () use ($validated) {
+        $user = new User([
+            'name'     => $validated['name'],
+            'email'    => $validated['email'],
+            'password' => $validated['password'],   // hashed by the model cast
         ]);
+        $user->role = 'doctor';
+        $user->save();
 
         Doctor::create([
-            'user_id' => $user->id,
-            'department_id' => $validated['department_id'] ?? null,
+            'user_id'        => $user->id,
+            'department_id'  => $validated['department_id'] ?? null,
             'specialization' => $validated['specialization'],
-            'phone' => $validated['phone'] ?? null,
-            'email' => $validated['email'],
+            'phone'          => $validated['phone'] ?? null,
+            'email'          => $validated['email'],
         ]);
+    });
 
-        return redirect()->route('doctors.index')->with('success', 'Doctor added successfully.');
-    }
+    return redirect()->route('doctors.index')->with('success', 'Doctor added successfully.');
+}
 
     public function show(Doctor $doctor)
     {
