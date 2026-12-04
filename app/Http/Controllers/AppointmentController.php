@@ -17,11 +17,15 @@ class AppointmentController extends Controller
         $query = Appointment::with(['patient.user', 'doctor.user', 'department']);
 
         $user = auth()->user();
-        if ($user->role === 'doctor' && $user->doctor) {
-            $query->where('doctor_id', $user->doctor->id);
-        } elseif ($user->role === 'patient' && $user->patient) {
-            $query->where('patient_id', $user->patient->id);
-        }
+    if ($user->role === 'doctor') {
+        $user->doctor
+            ? $query->where('doctor_id', $user->doctor->id)
+            : $query->whereRaw('1 = 0');          // no doctor record -> see nothing
+    } elseif ($user->role === 'patient') {
+        $user->patient
+            ? $query->where('patient_id', $user->patient->id)
+            : $query->whereRaw('1 = 0');
+    }
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
