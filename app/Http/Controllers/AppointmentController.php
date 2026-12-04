@@ -347,3 +347,28 @@ private function pickDoctor($doctors, Carbon $dt): ?int
         ->sortBy(fn ($d) => $load[$d->id] ?? 0)
         ->first()?->id;
 }
+public function availableSlots(Doctor $doctor, Request $request)
+{
+    $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
+
+    $date  = $request->query('date');
+    $step  = config('clinic.slot_minutes');
+    $start = \Carbon\Carbon::createFromFormat('Y-m-d H:i', "$date ".config('clinic.open'));
+    $end   = \Carbon\Carbon::createFromFormat('Y-m-d H:i', "$date ".config('clinic.close'));
+
+    $booked = Appointment::where('doctor_id', $doctor->id)
+        ->whereDate('appointment_time', $date)
+        ->where('status', '!=', 'cancelled')
+        ->pluck('appointment_time')
+        ->map(fn ($t) => \Carbon\Carbon::parse($t)->format('H:i'))
+        ->all();
+
+    $slots = [];
+    for ($t = $start->copy(); $t->lt($end); $t->addMinutes($step)) {
+        if (! in_array($t->format('H:i'), $booked, true) && $t->gt(now())) {
+            $slots[] = ['value' => $t->format('H:i'), 'label' => $t->format('g:i A')];
+        }
+    }
+
+    return response()->json(['slots' => $slots]);
+}
