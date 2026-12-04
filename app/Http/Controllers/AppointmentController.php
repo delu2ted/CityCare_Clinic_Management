@@ -227,43 +227,47 @@ public function store(Request $request)
     }
 
     public function update(Request $request, Appointment $appointment)
-    {
-        $this->authorize('update', $appointment);
-        $validated = $request->validate([
-            'patient_id' => 'required|exists:patients,id',
-            'doctor_id' => 'required|exists:doctors,id',
-            'department_id' => 'nullable|exists:departments,id',
-            'appointment_date' => 'required|date',
-            'appointment_time' => 'required',
-            'status' => 'required|in:scheduled,completed,cancelled,no_show',
-            'notes' => 'nullable|string',
-        ]);
+{
+    $this->authorize('update', $appointment);
 
-        $dateTime = Carbon::parse($validated['appointment_date'] . ' ' . $validated['appointment_time']);
+    $validated = $request->validate([
+        'patient_id'       => ['required', 'exists:patients,id'],
+        'doctor_id'        => ['required', 'exists:doctors,id'],
+        'department_id'    => ['nullable', 'exists:departments,id'],
+        'appointment_date' => ['required', 'date_format:Y-m-d'],
+        'appointment_time' => ['required', 'date_format:H:i'],
+        'status'           => ['required', 'in:scheduled,completed,cancelled,no_show'],
+        'notes'            => ['nullable', 'string', 'max:1000'],
+    ]);
 
-        $clash = Appointment::where('doctor_id', $validated['doctor_id'])
-            ->where('appointment_time', $dateTime)
-            ->where('status', '!=', 'cancelled')
-            ->where('id', '!=', $appointment->id)
-            ->exists();
+    $requested = Carbon::createFromFormat('Y-m-d H:i', $validated['appointment_date'].' '.$validated['appointment_time']);
+    $changed = ! $requested->equalTo($appointment->appointment_time->copy()->startOfMinute());
+    $dateTime = $changed
+        ? $this->resolveSlot($validated['appointment_date'], $validated['appointment_time'])
+        : $requested;
 
-        if ($clash) {
-            return back()->withInput()->withErrors([
+    DB::transaction(function () use ($validated, $dateTime, $appointment) {
+        Doctor::whereKey($validated['doctor_id'])->lockForUpdate()->firstOrFail();
+
+        if ($validated['status'] !== 'cancelled'
+            && $this->doctorBusy((int) $validated['doctor_id'], $dateTime, $appointment->id)) {
+            throw ValidationException::withMessages([
                 'appointment_time' => 'This doctor already has another appointment at that time.',
             ]);
         }
 
         $appointment->update([
-            'patient_id' => $validated['patient_id'],
-            'doctor_id' => $validated['doctor_id'],
-            'department_id' => $validated['department_id'] ?? null,
+            'patient_id'       => $validated['patient_id'],
+            'doctor_id'        => $validated['doctor_id'],
+            'department_id'    => $validated['department_id'] ?? null,
             'appointment_time' => $dateTime,
-            'status' => $validated['status'],
-            'notes' => $validated['notes'] ?? null,
+            'status'           => $validated['status'],
+            'notes'            => $validated['notes'] ?? null,
         ]);
+    });
 
-        return redirect()->route('appointments.index')->with('success', 'Appointment updated successfully.');
-    }
+    return redirect()->route('appointments.index')->with('success', 'Appointment updated successfully.');
+}
 
     public function destroy(Appointment $appointment)
     {
