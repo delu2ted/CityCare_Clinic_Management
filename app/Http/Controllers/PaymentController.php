@@ -13,8 +13,10 @@ class PaymentController extends Controller
         $query = Payment::with(['appointment', 'patient.user']);
 
         $user = auth()->user();
-        if ($user->role === 'patient' && $user->patient) {
-            $query->where('patient_id', $user->patient->id);
+        if ($user->role === 'patient') {
+            $user->patient
+                ? $query->where('patient_id', $user->patient->id)
+                : $query->whereRaw('1 = 0');
         }
 
         if ($request->filled('status')) {
