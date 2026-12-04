@@ -63,77 +63,91 @@ class AppointmentController extends Controller
     return view('appointments.create', compact('patients', 'doctors', 'departments'));
 }
 
-    public function store(Request $request)
-    {
-        $this->authorize('create', Appointment::class);
+ public function store(Request $request)
+{
+    $this->authorize('create', Appointment::class);
 
-        // A patient can only book for themselves
-        if (auth()->user()->role === 'patient') {
-            $request->merge(['patient_id' => auth()->user()->patient?->id]);
+    // A patient can only book for themselves
+    if (auth()->user()->role === 'patient') {
+        $request->merge(['patient_id' => auth()->user()->patient?->id]);
+    }
+
+    $validated = $request->validate([
+        'patient_id'       => ['required', 'exists:patients,id'],
+        'department_id'    => ['required', 'exists:departments,id'],
+        'doctor_id'        => ['nullable', Rule::exists('doctors', 'id')->where('department_id', $request->input('department_id'))],
+        'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+        'appointment_time' => ['required', 'date_format:H:i'],
+        'notes'            => ['nullable', 'string', 'max:1000'],
+        'payment_method'   => ['required', Rule::in(config('clinic.payment_methods'))],
+    ], [
+        'doctor_id.exists' => 'That doctor does not work in the selected department.',
+    ]);
+
+    $dateTime = $this->resolveSlot($validated['appointment_date'], $validated['appointment_time']);
+
+    // The fee comes from the server. Any "amount" in the request is ignored.
+    $fee = Department::findOrFail($validated['department_id'])->consultation_fee
+        ?? config('clinic.default_fee');
+
+    $appointment = DB::transaction(function () use ($validated, $dateTime, $fee) {
+        // Always lock in the same order (patient, then doctors by id) to avoid deadlocks
+        Patient::whereKey($validated['patient_id'])->lockForUpdate()->firstOrFail();
+
+        if ($this->patientBusy((int) $validated['patient_id'], $dateTime)) {
+            throw ValidationException::withMessages([
+                'appointment_time' => 'This patient already has an appointment at that time.',
+            ]);
         }
 
-        $validated = $request->validate([
-            'patient_id' => 'required|exists:patients,id',
-            'department_id' => 'required|exists:departments,id',
-            'doctor_id' => 'nullable|exists:doctors,id',
-            'appointment_date' => 'required|date|after_or_equal:today',
-            'appointment_time' => 'required',
-            'notes' => 'nullable|string',
-            'amount' => 'required|numeric|min:50,000',
-            'payment_method' => 'required|string',
-        ]);
+        if (! empty($validated['doctor_id'])) {
+            Doctor::whereKey($validated['doctor_id'])->lockForUpdate()->firstOrFail();
+            $doctorId = (int) $validated['doctor_id'];
 
-        $dateTime = Carbon::parse($validated['appointment_date'] . ' ' . $validated['appointment_time']);
-        $bufferMinutes = 5;
-
-        $doctorId = $validated['doctor_id'] ?? null;
-
-        if (!$doctorId) {
-            $doctor = $this->findBestDoctor($validated['department_id'], $dateTime, $bufferMinutes);
-
-            if (!$doctor) {
-                return back()->withInput()->withErrors([
-                    'appointment_time' => 'No doctors are available in this department at that time. Please try a different time or select a specific doctor.',
+            if ($this->doctorBusy($doctorId, $dateTime)) {
+                throw ValidationException::withMessages([
+                    'appointment_time' => 'That doctor is already booked at that time. Please choose another slot.',
                 ]);
             }
-
-            $doctorId = $doctor->id;
         } else {
-            $windowStart = (clone $dateTime)->subMinutes($bufferMinutes);
-            $windowEnd = (clone $dateTime)->addMinutes($bufferMinutes);
+            $doctors = Doctor::where('department_id', $validated['department_id'])
+                ->orderBy('id')->lockForUpdate()->get();
 
-            $clash = Appointment::where('doctor_id', $doctorId)
-                ->where('status', '!=', 'cancelled')
-                ->whereBetween('appointment_time', [$windowStart, $windowEnd])
-                ->exists();
+            $doctorId = $this->pickDoctor($doctors, $dateTime);
 
-            if ($clash) {
-                return back()->withInput()->withErrors([
-                    'appointment_time' => 'This doctor already has an appointment too close to that time (a ' . $bufferMinutes . '-minute buffer is required between appointments). Please choose another slot.',
+            if (! $doctorId) {
+                throw ValidationException::withMessages([
+                    'appointment_time' => 'No doctors are available in this department at that time. Try another time.',
                 ]);
             }
         }
 
         $appointment = Appointment::create([
-            'patient_id' => $validated['patient_id'],
-            'doctor_id' => $doctorId,
-            'department_id' => $validated['department_id'],
+            'patient_id'       => $validated['patient_id'],
+            'doctor_id'        => $doctorId,
+            'department_id'    => $validated['department_id'],
             'appointment_time' => $dateTime,
-            'status' => 'scheduled',
-            'notes' => $validated['notes'] ?? null,
+            'status'           => 'scheduled',
+            'notes'            => $validated['notes'] ?? null,
         ]);
 
         Payment::create([
             'appointment_id' => $appointment->id,
-            'patient_id' => $validated['patient_id'],
-            'amount' => $validated['amount'],
+            'patient_id'     => $appointment->patient_id,
+            'amount'         => $fee,
             'payment_method' => $validated['payment_method'],
-            'status' => 'pending',
+            'status'         => 'pending',
         ]);
 
-        return redirect()->route('appointments.show', $appointment)
-            ->with('success', 'Appointment booked successfully! Your assigned doctor is ' . ($appointment->doctor->user->name ?? 'to be confirmed') . '. Payment status: pending.');
-    }
+        return $appointment;
+    });
+
+    $appointment->load('doctor.user');
+
+    return redirect()->route('appointments.show', $appointment)
+        ->with('success', 'Appointment booked. Your doctor is '
+            . ($appointment->doctor->user->name ?? 'to be confirmed') . '. Payment status: pending.');
+}
 
     //Helper method to auto-pick the best doctor
     private function findBestDoctor($departmentId, $dateTime, $bufferMinutes = 5)
