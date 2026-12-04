@@ -347,7 +347,7 @@ private function pickDoctor($doctors, Carbon $dt): ?int
         ->sortBy(fn ($d) => $load[$d->id] ?? 0)
         ->first()?->id;
 }
-}
+
 public function availableSlots(Doctor $doctor, Request $request)
 {
     $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
@@ -372,4 +372,5 @@ public function availableSlots(Doctor $doctor, Request $request)
     }
 
     return response()->json(['slots' => $slots]);
+}
 }
