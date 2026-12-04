@@ -11,8 +11,5 @@
         @include('profile.partials.update-password-form')
     </div>
 
-    <div class="dash-panel border-danger">
-        <h6 class="mb-3 text-danger">Delete Account</h6>
-        @include('profile.partials.delete-user-form')
-    </div>
+
 </x-dashboard-layout>
