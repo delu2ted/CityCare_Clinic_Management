@@ -16,7 +16,7 @@
             <tr><th>Blood Group</th><td>{{ $patient->blood_group ?? '—' }}</td></tr>
             <tr><th>Emergency Contact</th><td>{{ $patient->emergency_contact ?? '—' }} ({{ $patient->emergency_phone ?? '—' }})</td></tr>
 
-            {{-- CHANGED: Medical History only for admin, doctors and the patient themselves --}}
+            {{--Medical History only for admin, doctors and the patient themselves --}}
             @if($canSeeClinical)
                 <tr><th>Medical History</th><td>{{ $patient->medical_history ?? '—' }}</td></tr>
             @endif
