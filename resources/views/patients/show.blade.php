@@ -32,7 +32,7 @@
                         <th>Doctor</th>
                         <th>Date &amp; Time</th>
                         <th>Status</th>
-                        {{-- CHANGED: Diagnosis column header only when allowed --}}
+                        {{--Diagnosis column header only when allowed --}}
                         @if($canSeeClinical)<th>Diagnosis</th>@endif
                     </tr>
                 </thead>
@@ -41,9 +41,9 @@
                         <tr>
                             <td>{{ $appt->doctor->user->name ?? 'N/A' }}</td>
                             <td>{{ $appt->appointment_time->format('d M Y, H:i') }}</td>
-                            {{-- CHANGED: status label now prints "No show", not "No_show" --}}
+                            {{-- Status label prints "No show"--}}
                             <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $appt->status)) }}</span></td>
-                            {{-- CHANGED: Diagnosis cell only when allowed --}}
+                            {{-- Diagnosis cell only when allowed --}}
                             @if($canSeeClinical)<td>{{ $appt->diagnosis ?? '—' }}</td>@endif
                         </tr>
                     @endforeach
