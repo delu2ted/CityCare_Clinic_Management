@@ -21,18 +21,19 @@ class PaymentsExport implements FromCollection, WithHeadings, WithMapping
     }
 
     public function headings(): array
-    {
-        return ['Patient', 'Amount (UGX)', 'Method', 'Status', 'Date'];
-    }
+{
+    return ['Patient', 'Amount Due (UGX)', 'Amount Paid (UGX)', 'Method', 'Status', 'Date'];
+}
 
-    public function map($payment): array
-    {
-        return [
-            $payment->patient->user->name ?? 'N/A',
-            number_format($payment->amount, 0),
-            $payment->payment_method ?? '—',
-            ucfirst(str_replace('_', ' ', $payment->status)),
-            $payment->created_at->format('d M Y'),
-        ];
-    }
+public function map($payment): array
+{
+    return [
+        $payment->patient->user->name ?? 'N/A',
+        (float) $payment->amount,
+        (float) $payment->amount_paid,
+        $payment->payment_method ?? '—',
+        ucfirst(str_replace('_', ' ', $payment->status)),
+        $payment->created_at->format('d M Y'),
+    ];
+}
 }
