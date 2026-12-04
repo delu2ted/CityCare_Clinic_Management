@@ -71,7 +71,7 @@ a:hover {
 .dash-sidebar {
     width: 250px;
     flex-shrink: 0;
-    background-color: #34324a; /* dark cool-grey with purple undertone */
+    background-color: #34324a; 
     color: #d3caf8;
     padding: 1.5rem 1rem;
 }
