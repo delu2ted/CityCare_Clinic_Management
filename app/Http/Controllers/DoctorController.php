@@ -121,34 +121,6 @@ class DoctorController extends Controller
     }
 
     public function availableSlots(Doctor $doctor, Request $request)
-    {
-        $date = $request->query('date');
-        if (!$date) {
-            return response()->json(['slots' => []]);
-        }
-
-        $start = \Carbon\Carbon::parse($date)->setTime(9, 0);
-        $end = \Carbon\Carbon::parse($date)->setTime(17, 0);
-
-        $booked = Appointment::where('doctor_id', $doctor->id)
-            ->whereDate('appointment_time', $date)
-            ->where('status', '!=', 'cancelled')
-            ->pluck('appointment_time')
-            ->map(fn ($t) => \Carbon\Carbon::parse($t)->format('H:i'))
-            ->toArray();
-
-        $slots = [];
-        for ($time = $start->copy(); $time->lt($end); $time->addMinutes(30)) {
-            $value = $time->format('H:i');
-            if (!in_array($value, $booked)) {
-                $slots[] = ['value' => $value, 'label' => $time->format('g:i A')];
-            }
-        }
-
-        return response()->json(['slots' => $slots]);
-    }
-
-    public function availableSlots(Doctor $doctor, Request $request)
 {
     $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
 
@@ -173,4 +145,5 @@ class DoctorController extends Controller
 
     return response()->json(['slots' => $slots]);
 }
+    
 }
