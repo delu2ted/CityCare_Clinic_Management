@@ -67,7 +67,7 @@ class PatientController extends Controller
     public function show(Patient $patient)
     {
         $this->authorize('view', $patient);
-        
+
         $patient->load('user');
 
         $visitHistory = Appointment::with('doctor.user')
@@ -130,20 +130,18 @@ class PatientController extends Controller
      * AJAX instant search endpoint
      */
     public function search(Request $request)
-    {
-        $q = $request->query('q');
+{
+    $q = $request->query('q', '');
 
-        $patients = Patient::with('user')
-            ->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$q}%"))
-            ->orWhere('phone', 'like', "%{$q}%")
-            ->limit(8)
-            ->get()
-            ->map(fn ($p) => [
-                'id' => $p->id,
-                'full_name' => $p->user->name ?? 'Unknown',
-                'phone' => $p->phone,
-            ]);
+    $patients = Patient::with('user')
+        ->where(function ($query) use ($q) {                       // grouped, so the OR stays contained
+            $query->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$q}%"))
+                ->orWhere('phone', 'like', "%{$q}%");
+        })
+        ->limit(8)
+        ->get()
+        ->map(fn ($p) => ['id' => $p->id, 'full_name' => $p->user->name ?? 'Unknown', 'phone' => $p->phone]);
 
-        return response()->json($patients);
-    }
+    return response()->json($patients);
+}
 }
