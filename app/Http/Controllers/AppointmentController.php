@@ -170,15 +170,15 @@ class AppointmentController extends Controller
     public function show(Appointment $appointment)
     {
         $this->authorize('view', $appointment);
-        
+
         $appointment->load(['patient.user', 'doctor.user', 'department', 'payment']);
         return view('appointments.show', compact('appointment'));
     }
 
     public function editConsultation(Appointment $appointment)
     {
-        abort_if(auth()->user()->role !== 'doctor', 403);
-        abort_if($appointment->doctor_id !== auth()->user()->doctor->id, 403);
+        $this->authorize('consult', $appointment);
+    return view('appointments.consultation', compact('appointment'));
 
         return view('appointments.consultation', compact('appointment'));
     }
