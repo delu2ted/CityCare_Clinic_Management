@@ -61,25 +61,28 @@ class DepartmentController extends Controller
      * Update the specified department in database
      */
     public function update(Request $request, Department $department)
-{
-    $validated = $request->validate([
-        'name'             => ['required', 'string', 'max:255', Rule::unique('departments', 'name')->ignore($department->id)],
-        'description'      => ['nullable', 'string', 'max:1000'],
-        'consultation_fee' => ['required', 'numeric', 'min:0', 'max:10000000'],
-    ]);
+    {
+        $validated = $request->validate([
+            'name'             => ['required', 'string', 'max:255', Rule::unique('departments', 'name')->ignore($department->id)],
+            'description'      => ['nullable', 'string', 'max:1000'],
+            'consultation_fee' => ['required', 'numeric', 'min:0', 'max:10000000'],
+        ]);
 
-    $department->update($validated);
+        $department->update($validated);
 
-    return redirect()->route('departments.index')->with('success', 'Department updated successfully.');
-}
+        return redirect()->route('departments.index')->with('success', 'Department updated successfully.');
+    }
 
     /** Delete the department
      */
     public function destroy(Department $department)
     {
+        if ($department->doctors()->exists() || $department->appointments()->exists()) {
+            return back()->with('error', 'This department still has doctors or appointments. Move them first.');
+        }
+
         $department->delete();
 
-        return redirect()->route('departments.index')
-                        ->with('success', 'Department deleted successfully.');
+        return redirect()->route('departments.index')->with('success', 'Department deleted successfully.');
     }
 }
