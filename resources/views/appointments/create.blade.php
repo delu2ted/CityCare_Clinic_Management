@@ -34,7 +34,14 @@
 
                 <div class="col-md-6">
                     <label class="form-label">Doctor</label>
-                    <select name="doctor_id" id="doctor_id" class="form-select" data-all-doctors="{{ $doctors->toJson() }}">
+                    <select name="doctor_id" id="doctor_id" class="form-select"
+                            data-old-doctor="{{ old('doctor_id') }}"
+                            data-all-doctors='@json($doctors->map(fn ($d) => [
+                                "id" => $d->id,
+                                "name" => $d->user->name,
+                                "department_id" => $d->department_id,
+                                "specialization" => $d->specialization,
+                            ]))'>
                         <option value="">Any available doctor in this department</option>
                     </select>
                     <div class="form-text">Not sure? Leave this on "Any available doctor"</div>
