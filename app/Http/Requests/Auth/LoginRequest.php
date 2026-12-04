@@ -42,7 +42,7 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! $credentials = $this->only('email', 'password') + ['deactivated_at' => null];
+        if (! $credentials = $this->only('email', 'password') + ['deactivated_at' => null]);
 
 if (! Auth::attempt($credentials, $this->boolean('remember'))) {
 
