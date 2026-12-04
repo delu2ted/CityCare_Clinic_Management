@@ -55,6 +55,7 @@
         <main class="dash-content">
             @if(session('success'))
                 <x-alert type="success">{{ session('success') }}</x-alert>
+                
             @endif
 
             {{ $slot }}
