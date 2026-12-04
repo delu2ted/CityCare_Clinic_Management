@@ -217,7 +217,7 @@ a:hover {
 
 .dept-card, .doctor-card {
     border: 1px solid #e7ddfb;
-    border-radius: .75rem;
+    border-radius: .85rem;
     padding: 1.5rem;
     height: 100%;
     transition: box-shadow .15s, border-color .15s;
