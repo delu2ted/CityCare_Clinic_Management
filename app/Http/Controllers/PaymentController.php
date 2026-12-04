@@ -61,7 +61,7 @@ class PaymentController extends Controller
             'appointment_id' => $appointment->id,
             'patient_id' => $appointment->patient_id,
             'amount' => $validated['amount'],
-            'payment_method' => $validated['payment_method'],
+            'payment_method' => ['required', Rule::in(config('clinic.payment_methods'))],
             'status' => $validated['status'],
             'notes' => $validated['notes'] ?? null,
         ]);
