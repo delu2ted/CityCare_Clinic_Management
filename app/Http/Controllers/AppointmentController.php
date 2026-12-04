@@ -169,6 +169,8 @@ class AppointmentController extends Controller
 
     public function show(Appointment $appointment)
     {
+        $this->authorize('view', $appointment);
+        
         $appointment->load(['patient.user', 'doctor.user', 'department', 'payment']);
         return view('appointments.show', compact('appointment'));
     }
