@@ -42,8 +42,9 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+        if (! $credentials = $this->only('email', 'password') + ['deactivated_at' => null];
+
+if (! Auth::attempt($credentials, $this->boolean('remember'))) {
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
