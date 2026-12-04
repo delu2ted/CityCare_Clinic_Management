@@ -277,3 +277,73 @@ public function store(Request $request)
     }
 }
 
+private function resolveSlot(string $date, string $time): Carbon
+{
+    $dt    = Carbon::createFromFormat('Y-m-d H:i', "$date $time");
+    $open  = Carbon::createFromFormat('Y-m-d H:i', "$date ".config('clinic.open'));
+    $close = Carbon::createFromFormat('Y-m-d H:i', "$date ".config('clinic.close'));
+
+    if ($dt->lt($open) || $dt->gte($close)) {
+        throw ValidationException::withMessages([
+            'appointment_time' => 'Appointments run from '.$open->format('g:i A').' to '.$close->format('g:i A').'.',
+        ]);
+    }
+
+    if ($dt->minute % config('clinic.slot_minutes') !== 0) {
+        throw ValidationException::withMessages([
+            'appointment_time' => 'Please choose a time on a '.config('clinic.slot_minutes').'-minute slot.',
+        ]);
+    }
+
+    if ($dt->lte(now())) {
+        throw ValidationException::withMessages([
+            'appointment_time' => 'That time has already passed. Please choose a later slot.',
+        ]);
+    }
+
+    return $dt;
+}
+
+private function slotWindow(Carbon $dt): array
+{
+    $m = config('clinic.slot_minutes') - 1;   // anything within one slot counts as a clash
+    return [$dt->copy()->subMinutes($m), $dt->copy()->addMinutes($m)];
+}
+
+private function doctorBusy(int $doctorId, Carbon $dt, ?int $ignoreId = null): bool
+{
+    return Appointment::where('doctor_id', $doctorId)
+        ->where('status', '!=', 'cancelled')
+        ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+        ->whereBetween('appointment_time', $this->slotWindow($dt))
+        ->exists();
+}
+
+private function patientBusy(int $patientId, Carbon $dt): bool
+{
+    return Appointment::where('patient_id', $patientId)
+        ->where('status', '!=', 'cancelled')
+        ->whereBetween('appointment_time', $this->slotWindow($dt))
+        ->exists();
+}
+
+private function pickDoctor($doctors, Carbon $dt): ?int
+{
+    $ids = $doctors->pluck('id');
+
+    $busy = Appointment::whereIn('doctor_id', $ids)
+        ->where('status', '!=', 'cancelled')
+        ->whereBetween('appointment_time', $this->slotWindow($dt))
+        ->pluck('doctor_id')->all();
+
+    $load = Appointment::whereIn('doctor_id', $ids)
+        ->where('status', '!=', 'cancelled')
+        ->whereDate('appointment_time', $dt->toDateString())
+        ->selectRaw('doctor_id, COUNT(*) as total')
+        ->groupBy('doctor_id')
+        ->pluck('total', 'doctor_id');
+
+    return $doctors->reject(fn ($d) => in_array($d->id, $busy))
+        ->sortBy(fn ($d) => $load[$d->id] ?? 0)
+        ->first()?->id;
+}
