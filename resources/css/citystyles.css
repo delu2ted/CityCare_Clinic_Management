@@ -109,13 +109,13 @@ a:hover {
 }
 
 .dash-sidebar a.dash-link:hover {
-    background-color: rgba(114, 91, 151, 0.581);
+    background-color: rgba(94, 66, 138, 0.581);
     color: #ffffff;
 }
 
 .dash-sidebar a.dash-link.active {
     background-color: var(--color-lilac);
-    color: #3c3a5a;
+    color: #2a2844;
     font-weight: 600;
 }
 
