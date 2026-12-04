@@ -63,7 +63,7 @@ class AppointmentController extends Controller
     return view('appointments.create', compact('patients', 'doctors', 'departments'));
 }
 
- public function store(Request $request)
+public function store(Request $request)
 {
     $this->authorize('create', Appointment::class);
 
