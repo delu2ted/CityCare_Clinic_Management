@@ -39,7 +39,7 @@
                         <li>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="dropdown-item">Log Out</button>
+                                <button type="submit" class="dropdown-item" color="white">Log Out</button>
                             </form>
                         </li>
                     </ul>
