@@ -44,7 +44,7 @@
                             ]))'>
                         <option value="">Any available doctor in this department</option>
                     </select>
-                    <div class="form-text">Not sure? Leave this on "Any available doctor"</div>
+                    @error('doctor_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="col-md-6">
