@@ -164,15 +164,17 @@ class AccessControlTest extends TestCase
         $this->actingAs($this->makeStaff('cashier'))->get("/payments/{$bobPay->id}")->assertOk();
     }
 
-    public function test_patient_cannot_modify_payments(): void
+    public function test_patient_cannot_receive_refund_or_void_payments(): void
     {
         $dept = $this->makeDepartment();
         $doctor = $this->makeDoctorUser($dept);
         $alice = $this->makePatientUser();
         $pay = $this->makePayment($this->makeAppointment($alice, $doctor, $dept));
 
-        $this->actingAs($alice)->patch("/payments/{$pay->id}/mark-paid")->assertForbidden();
-        $this->actingAs($alice)->delete("/payments/{$pay->id}")->assertForbidden();
+        $this->actingAs($alice)->post("/payments/{$pay->id}/receive", ['received' => 1000, 'payment_method' => 'Cash'])->assertForbidden();
+        $this->actingAs($alice)->post("/payments/{$pay->id}/refund", ['refund_reason' => 'x'])->assertForbidden();
+        $this->actingAs($alice)->post("/payments/{$pay->id}/void", ['void_reason' => 'x'])->assertForbidden();
+
         $this->assertDatabaseHas('payments', ['id' => $pay->id, 'status' => 'pending']);
     }
 }
