@@ -122,13 +122,28 @@ class PatientController extends Controller
         return redirect()->route('patients.index')->with('success', 'Patient updated successfully.');
     }
 
+
     public function destroy(Patient $patient)
     {
-        $user = $patient->user;
-        $patient->delete();
-        $user?->delete();
+        $hasUpcoming = $patient->appointments()
+            ->where('status', 'scheduled')
+            ->where('appointment_time', '>=', now())
+            ->exists();
 
-        return redirect()->route('patients.index')->with('success', 'Patient removed successfully.');
+        if ($hasUpcoming) {
+            return back()->with('error', 'This patient has upcoming appointments. Cancel them first.');
+        }
+
+        DB::transaction(function () use ($patient) {
+            $user = $patient->user;
+            $patient->delete();                      // soft delete: visit and payment history is kept
+            if ($user) {
+                $user->forceFill(['deactivated_at' => now()])->save();
+                $user->delete();
+            }
+        });
+
+        return redirect()->route('patients.index')->with('success', 'Patient removed. Their records are kept for audit.');
     }
 
     /**
