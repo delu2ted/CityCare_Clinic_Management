@@ -34,9 +34,9 @@ class AppointmentPolicy
 
     public function delete(User $user, Appointment $appointment): bool
     {
-        return $this->isStaff($user);
+        return $user->role === 'admin';
     }
-
+    
     // Writing diagnosis, notes and prescription
     public function consult(User $user, Appointment $appointment): bool
     {
