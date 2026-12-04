@@ -79,7 +79,7 @@
 <div class="col-md-6">
     <label class="form-label">Payment Method</label>
     <select name="payment_method" id="payment_method" class="form-select" required>
-        <option value="Cash">Cash (pay at clinic)</option>
+        <option value="Cash" {{ old('payment_method') === 'Cash' ? 'selected' : '' }}>Cash (pay at clinic)</option>
         <option value="Mobile Money">Mobile Money</option>
         <option value="Insurance">Insurance</option>
     </select>
