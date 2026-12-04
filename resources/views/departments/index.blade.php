@@ -34,6 +34,7 @@
                                     :message="'Are you sure you want to delete \'' . $dept->name . '\'? This cannot be undone.'"
                                 />
                             </td>
+                            <td>UGX {{ number_format($dept->consultation_fee, 0) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
