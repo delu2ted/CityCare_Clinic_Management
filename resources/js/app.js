@@ -178,3 +178,17 @@ document.addEventListener('DOMContentLoaded', () => {
         bootstrap.Alert.getOrCreateInstance(successAlert).close();
     }, 8000);   // 8 s: long enough to read "Your assigned doctor is..."
 });
+
+/* ---------- Fee display (read-only, set by the server) ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+    const dept = document.getElementById('department_id');
+    const out = document.getElementById('fee_display');
+    if (!dept || !out) return;
+
+    const show = () => {
+        const fee = dept.selectedOptions[0]?.dataset.fee;
+        out.textContent = fee ? `UGX ${Number(fee).toLocaleString('en-US')}` : 'Select a department';
+    };
+    dept.addEventListener('change', show);
+    show();
+});
