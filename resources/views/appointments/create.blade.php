@@ -55,7 +55,7 @@
 
                 <div class="col-md-6">
                     <label class="form-label">Preferred Time</label>
-                    <<select name="appointment_time" id="appointment_time"
+                    <select name="appointment_time" id="appointment_time"
                             class="form-select @error('appointment_time') is-invalid @enderror"
                             data-old-time="{{ old('appointment_time') }}" required>
                         <option value="">Select a date first</option>
