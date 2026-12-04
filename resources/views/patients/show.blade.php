@@ -23,7 +23,7 @@
                         <tr>
                             <td>{{ $appt->doctor->user->name ?? 'N/A' }}</td>
                             <td>{{ $appt->appointment_time->format('d M Y, H:i') }}</td>
-                            <td><span class="badge bg-secondary">{{ ucfirst($appt->status) }}</span></td>
+                            <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_',' ',$appt->status)) }}</span></td>
                             <td>{{ $appt->diagnosis ?? '—' }}</td>
                         </tr>
                     @endforeach
