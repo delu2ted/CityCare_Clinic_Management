@@ -79,7 +79,7 @@ Route::middleware(['auth'])->group(function () {
 
     // AJAX / API-style endpoints
     Route::get('/api/doctors/{doctor}/available-slots', [DoctorController::class, 'availableSlots'])->name('doctors.available-slots');
-    Route::get('/api/patients/search', [PatientController::class, 'search'])->name('patients.search');
+
 
 
     //report routes
