@@ -275,7 +275,7 @@ public function store(Request $request)
         $appointment->delete();
         return redirect()->route('appointments.index')->with('success', 'Appointment cancelled and removed.');
     }
-}
+
 
 private function resolveSlot(string $date, string $time): Carbon
 {
