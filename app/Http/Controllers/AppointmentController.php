@@ -50,12 +50,15 @@ class AppointmentController extends Controller
 
     public function create()
     {
-        $patients = Patient::with('user')->get();
-        $doctors = Doctor::with('user')->get();
-        $departments = Department::all();
+        $this->authorize('create', Appointment::class);
 
-        return view('appointments.create', compact('patients', 'doctors', 'departments'));
-    }
+    $isStaff = in_array(auth()->user()->role, ['admin', 'receptionist'], true);
+    $patients = $isStaff ? Patient::with('user')->get() : collect();   // patients no longer get the list
+    $doctors = Doctor::with('user')->get();
+    $departments = Department::all();
+
+    return view('appointments.create', compact('patients', 'doctors', 'departments'));
+}
 
     public function store(Request $request)
     {
