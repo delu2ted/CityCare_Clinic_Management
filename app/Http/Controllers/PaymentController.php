@@ -85,7 +85,7 @@ class PaymentController extends Controller
     {
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
-            'payment_method' => 'required|string',
+            'payment_method' => ['required', Rule::in(config('clinic.payment_methods'))],
             'status' => 'required|in:pending,paid,partially_paid,refunded',
             'notes' => 'nullable|string',
         ]);
