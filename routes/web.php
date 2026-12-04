@@ -49,10 +49,14 @@ Route::middleware(['auth'])->group(function () {
 
     // Patients — admin and receptionist manage; doctor can view; patient can view their own
     Route::middleware('role:admin,receptionist')->group(function () {
-        Route::resource('patients', PatientController::class)->except(['show']);
-    });
-    Route::middleware('role:admin,receptionist')->group(function () {
-    Route::get('/api/patients/search', [PatientController::class, 'search'])->name('patients.search');
+    Route::resource('patients', PatientController::class)->except(['show']);
+});
+
+// Patients: anyone allowed to view (the policy decides which patient)
+Route::middleware('role:admin,receptionist,doctor,patient')->group(function () {
+    Route::get('/patients/{patient}', [PatientController::class, 'show'])
+        ->whereNumber('patient')
+        ->name('patients.show');
     });
 
     // Appointments — admin, receptionist, doctor, patient all interact with these
