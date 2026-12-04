@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Password;
 
 
 class DoctorController extends Controller
@@ -20,7 +21,7 @@ class DoctorController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"))
-                  ->orWhere('specialization', 'like', "%{$search}%");
+            ->orWhere('specialization', 'like', "%{$search}%");
         }
 
         if ($request->filled('department_id')) {
