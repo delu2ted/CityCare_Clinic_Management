@@ -5,7 +5,7 @@
     </div>
     <div class="dash-panel">
         <table class="table table-hover">
-            <thead><tr><th>Patient</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+            <thead><tr><th>Patient</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th><th>Paid</th></tr></thead>
             <tbody>
                 @forelse($payments as $p)
                     <tr>
@@ -14,7 +14,7 @@
                         <td>{{ $p->payment_method ?? '—' }}</td>
                         <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_',' ',$p->status)) }}</span></td>
                         <td>{{ $p->created_at->format('d M Y') }}</td>
-                        <th>Paid</th>
+                        <td>UGX {{ number_format($p->amount_paid, 0) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="text-muted">No results for this filter.</td></tr>
