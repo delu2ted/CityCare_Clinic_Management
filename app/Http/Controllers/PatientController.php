@@ -66,6 +66,8 @@ class PatientController extends Controller
 
     public function show(Patient $patient)
     {
+        $this->authorize('view', $patient);
+        
         $patient->load('user');
 
         $visitHistory = Appointment::with('doctor.user')
