@@ -103,22 +103,7 @@
     </div>
 </div>
 
-<div class="col-12" id="card_fields" style="display:none;">
-    <div class="row g-3">
-        <div class="col-md-6">
-            <label class="form-label">Card Number</label>
-            <input type="text" name="card_number" class="form-control" placeholder="1234 5678 9012 3456">
-        </div>
-        <div class="col-md-3">
-            <label class="form-label">Expiry</label>
-            <input type="text" name="card_expiry" class="form-control" placeholder="MM/YY">
-        </div>
-        <div class="col-md-3">
-            <label class="form-label">CVV</label>
-            <input type="text" name="card_cvv" class="form-control" placeholder="123">
-        </div>
-    </div>
-</div>
+
 
 <div class="col-12" id="insurance_fields" style="display:none;">
     <div class="row g-3">
