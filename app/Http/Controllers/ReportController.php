@@ -91,7 +91,7 @@ class ReportController extends Controller
 
     public function payments(Request $request)
     {
-        $query = Payment::with(['patient.user', 'appointment']);
+        $query = Payment::with(['patient.user', 'appointment'])->whereNull('voided_at');
 
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->date_from);
