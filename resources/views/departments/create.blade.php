@@ -20,7 +20,14 @@
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
-
+            <div class="mb-3">
+                <label for="consultation_fee" class="form-label">Consultation Fee (UGX)</label>
+                <input type="number" min="0" step="500" name="consultation_fee" id="consultation_fee"
+                    class="form-control @error('consultation_fee') is-invalid @enderror"
+                    value="{{ old('consultation_fee', config('clinic.default_fee')) }}" required>
+                @error('consultation_fee')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary">Save Department</button>
                 <a href="{{ route('departments.index') }}" class="btn btn-outline-secondary">Cancel</a>
