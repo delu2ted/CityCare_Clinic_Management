@@ -19,6 +19,8 @@
         </div>
     </div>
 
+    @php $canDelete = auth()->user()->role === 'admin'; @endphp
+
     <div class="dash-panel">
         @if($patients->count())
             <table class="table table-hover align-middle">
@@ -35,19 +37,26 @@
                             <td>
                                 <a href="{{ route('patients.show', $pat) }}" class="btn btn-sm btn-outline-secondary">View</a>
                                 <a href="{{ route('patients.edit', $pat) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deletePatient{{ $pat->id }}">Delete</button>
-
-                                <x-confirm-delete-modal
-                                    :id="'deletePatient' . $pat->id"
-                                    :action="route('patients.destroy', $pat)"
-                                    title="Remove Patient?"
-                                    :message="'Remove ' . ($pat->user->name ?? 'this patient') . '? This also deletes their login account and medical records. This cannot be undone.'"
-                                />
+                                @if($canDelete)
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deletePatient{{ $pat->id }}">Delete</button>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+
+            @if($canDelete)
+                @foreach($patients as $pat)
+                    <x-confirm-delete-modal
+                        :id="'deletePatient' . $pat->id"
+                        :action="route('patients.destroy', $pat)"
+                        title="Remove Patient?"
+                        :message="'Remove ' . ($pat->user->name ?? 'this patient') . '? Their login is deactivated and they disappear from this list. Their visit and payment history is kept for audit.'"
+                    />
+                @endforeach
+            @endif
+
             <div class="mt-3">{{ $patients->links() }}</div>
         @else
             <p class="text-muted mb-0">No patients found.</p>
